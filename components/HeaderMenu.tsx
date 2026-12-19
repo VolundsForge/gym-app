@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HeaderLevelButton } from '@/components/header-level';
 import { Body, Muted, useTheme } from '@/components/ui';
 import { Radius } from '@/constants/Colors';
 import { useSettings } from '@/context/SettingsContext';
@@ -26,6 +27,15 @@ export function HeaderPageTitle({ label }: { label: string }) {
       }}>
       {label}
     </Body>
+  );
+}
+
+export function HeaderActions() {
+  return (
+    <View style={styles.actions}>
+      <HeaderLevelButton />
+      <HeaderMenuButton />
+    </View>
   );
 }
 
@@ -247,6 +257,11 @@ export function HeaderMenuButton() {
 }
 
 const styles = StyleSheet.create({
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 4,
+  },
   iconButton: {
     paddingHorizontal: 10,
     paddingVertical: 8,

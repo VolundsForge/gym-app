@@ -8,7 +8,7 @@ import { enableScreens } from 'react-native-screens';
 import 'react-native-reanimated';
 
 import { AmbientBackground } from '@/components/AmbientBackground';
-import { HeaderMenuButton } from '@/components/HeaderMenu';
+import { HeaderActions } from '@/components/HeaderMenu';
 import { WorkoutTimerHost } from '@/components/WorkoutTimerHost';
 import { useColorScheme } from '@/components/useColorScheme';
 import { SettingsProvider } from '@/context/SettingsContext';
@@ -70,7 +70,7 @@ function RootLayoutNav() {
         <AmbientBackground />
         <Stack
           screenOptions={{
-            headerRight: () => <HeaderMenuButton />,
+            headerRight: () => <HeaderActions />,
             headerStyle: { backgroundColor: palette.background },
             headerShadowVisible: false,
             headerTintColor: palette.text,

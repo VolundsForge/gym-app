@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ExpBar } from '@/components/exp-bar';
 import {
   Body,
   Button,
@@ -22,10 +23,12 @@ import {
   type GymBackup,
 } from '@/lib/backup';
 import { pickGymBackupJson, shareGymBackup } from '@/lib/backup-share';
+import { tallyExp } from '@/lib/exp';
 
 export default function ProfileScreen() {
   const { displayName, setDisplayName, restoreFromBackup } = useSettings();
-  const { restoreSnapshot } = useWorkouts();
+  const { workouts, exercises, restoreSnapshot } = useWorkouts();
+  const exp = useMemo(() => tallyExp(workouts, exercises), [workouts, exercises]);
   const [name, setName] = useState(displayName);
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -111,6 +114,10 @@ export default function ProfileScreen() {
             No account needed. This name stays on your phone with your workouts.
           </Subtitle>
         </View>
+
+        <Card>
+          <ExpBar progress={exp} hint />
+        </Card>
 
         <Card style={{ gap: 10 }}>
           <Muted>Display name</Muted>

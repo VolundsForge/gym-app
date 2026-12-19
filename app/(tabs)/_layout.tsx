@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HeaderMenuButton, HeaderPageTitle } from '@/components/HeaderMenu';
+import { HeaderActions, HeaderPageTitle } from '@/components/HeaderMenu';
 import { TabBarButton, TabBarGlyph } from '@/components/tab-bar-glyph';
 import Colors, { Typeface } from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
@@ -64,7 +64,7 @@ export default function TabLayout() {
           headerTintColor: palette.text,
           headerShown,
           headerTitle: () => null,
-          headerRight: () => <HeaderMenuButton />,
+          headerRight: () => <HeaderActions />,
         };
       }}>
       <Tabs.Screen

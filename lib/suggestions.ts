@@ -13,6 +13,10 @@ import { formatWeight, type WeightUnit } from '@/lib/weight';
 
 /** Default repeats of the same sets / reps / weight combo before a nudge. */
 export const PROGRESSION_SESSION_THRESHOLD = 10;
+/** Strength work stays at or under this many reps; past it, add load. */
+export const STRENGTH_REP_CAP = 10;
+/** One gym step, stored in kilograms (about 5 lb). */
+const WEIGHT_STEP_KG = 2.5;
 export const PROGRESSION_THRESHOLD_MIN = 2;
 export const PROGRESSION_THRESHOLD_MAX = 20;
 export const PROGRESSION_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
@@ -103,7 +107,8 @@ function sessionsInWindow(
 
 /**
  * Decide a small step up from recent performance.
- * Prefers reps first, then weight, then an extra set — gentle progression.
+ * Strength work builds reps up to {@link STRENGTH_REP_CAP}, then adds one
+ * weight step. Bodyweight adds a set once reps are already at that cap.
  */
 function buildStep(
   recent: ExerciseSessionSnapshot[]
@@ -122,32 +127,32 @@ function buildStep(
     sets: Math.max(1, sets),
   };
 
-  // If reps are still in a hypertrophy-friendly range, add reps first
-  if (baseline.reps < 12) {
-    const nextReps = Math.min(15, baseline.reps + 2);
-    return {
-      ...baseline,
-      kind: 'reps',
-      target: { ...baseline, reps: nextReps },
-    };
-  }
-
-  // Higher rep range → small weight bump (or bodyweight: add a set)
-  if (baseline.weight >= 5) {
-    const bump = baseline.weight >= 60 ? 2.5 : 2.5;
+  if (baseline.weight > 0 && baseline.reps >= STRENGTH_REP_CAP) {
     return {
       ...baseline,
       kind: 'weight',
       target: {
         ...baseline,
-        weight: roundWeight(baseline.weight + bump),
-        // often drop 1–2 reps when adding load
-        reps: Math.max(6, baseline.reps - 1),
+        weight: roundWeight(baseline.weight + WEIGHT_STEP_KG),
+        reps: Math.min(
+          STRENGTH_REP_CAP,
+          Math.max(6, baseline.reps - 2)
+        ),
       },
     };
   }
 
-  // Bodyweight / light work → extra set
+  if (baseline.reps < STRENGTH_REP_CAP) {
+    return {
+      ...baseline,
+      kind: 'reps',
+      target: {
+        ...baseline,
+        reps: Math.min(STRENGTH_REP_CAP, baseline.reps + 2),
+      },
+    };
+  }
+
   return {
     ...baseline,
     kind: 'sets',
@@ -183,7 +188,7 @@ function messageFor(
   if (kind === 'weight') {
     return {
       title: `Ready for a little more load`,
-      message: `You've held this combo on ${name} for ${count} sessions. Next time try ~${formatWeight(target.weight, unit)} (you’ve been around ${formatWeight(baseline.weight, unit)}). Keep form clean.`,
+      message: `You've held this combo on ${name} for ${count} sessions. Next time try ${target.reps} reps at ~${formatWeight(target.weight, unit)} instead of staying at ${baseline.reps} reps around ${formatWeight(baseline.weight, unit)}. Keep form clean.`,
     };
   }
   return {

@@ -32,10 +32,12 @@ import {
 import { useColorScheme } from '@/components/useColorScheme';
 import { CardioTimer } from '@/components/cardio-timer';
 import { HeaderNotes } from '@/components/expandable-notes';
+import { ExpBar, useExpGain } from '@/components/exp-bar';
 import { GrowthTipsReview } from '@/components/growth-tips-review';
 import { SetEditor } from '@/components/workout-sets';
 import { Radius, Typeface } from '@/constants/Colors';
 import { useSettings } from '@/context/SettingsContext';
+import { tallyExp } from '@/lib/exp';
 import { indexById } from '@/lib/id';
 import { NATIVE_DRIVER } from '@/lib/native-driver';
 import { formatWeight } from '@/lib/weight';
@@ -103,6 +105,7 @@ export default function ActiveWorkoutScreen() {
   const [discarding, setDiscarding] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
+  const [expSpan, setExpSpan] = useState({ from: 0, to: 0 });
   const [growthTips, setGrowthTips] = useState<ProgressiveSuggestion[] | null>(
     null
   );
@@ -242,7 +245,10 @@ export default function ActiveWorkoutScreen() {
         )}
         {discardPopup}
         <WorkoutDoneCelebration
+          key={`${expSpan.from}-${expSpan.to}`}
           visible={celebrating}
+          fromTotal={expSpan.from}
+          toTotal={expSpan.to}
           continueLabel={growthTips?.length ? 'Continue' : 'Back to home'}
           onContinue={onCelebrationContinue}
         />
@@ -292,6 +298,12 @@ export default function ActiveWorkoutScreen() {
       const finished = await finishWorkout();
       setConfirmFinish(false);
       if (finished) {
+        const before = tallyExp(workouts, exercises);
+        const after = tallyExp(
+          [finished, ...workouts.filter((item) => item.id !== finished.id)],
+          exercises
+        );
+        setExpSpan({ from: before.totalExp, to: after.totalExp });
         const tips = suggestionsForWorkout(finished);
         setGrowthTips(tips.length > 0 ? tips : null);
         setCelebrating(true);
@@ -554,7 +566,10 @@ export default function ActiveWorkoutScreen() {
 
       {discardPopup}
       <WorkoutDoneCelebration
+        key={`${expSpan.from}-${expSpan.to}-live`}
         visible={celebrating}
+        fromTotal={expSpan.from}
+        toTotal={expSpan.to}
         continueLabel={growthTips?.length ? 'Continue' : 'Back to home'}
         onContinue={onCelebrationContinue}
       />
@@ -665,16 +680,21 @@ const SPARK_ANGLES = [18, 62, 110, 158, 205, 248, 295, 338];
 
 function WorkoutDoneCelebration({
   visible,
+  fromTotal,
+  toTotal,
   continueLabel = 'Back to home',
   onContinue,
 }: {
   visible: boolean;
+  fromTotal: number;
+  toTotal: number;
   continueLabel?: string;
   onContinue: () => void;
 }) {
   const theme = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   const dialogWidth = Math.min(400, Math.max(280, windowWidth - 48));
+  const gained = useExpGain(fromTotal, toTotal, visible);
   const scale = useRef(new Animated.Value(0.5)).current;
   const burst = useRef(SPARK_ANGLES.map(() => new Animated.Value(0))).current;
 
@@ -768,6 +788,9 @@ function WorkoutDoneCelebration({
           <Subtitle style={{ textAlign: 'center' }}>
             Workout saved. Find the details in History whenever you want them.
           </Subtitle>
+          <View style={styles.celebrateExp}>
+            <ExpBar progress={gained} />
+          </View>
           <Button label={continueLabel} onPress={onContinue} />
         </View>
       </View>
@@ -1021,6 +1044,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minWidth: 180,
     elevation: 6,
+  },
+  celebrateExp: {
+    alignSelf: 'stretch',
+    marginBottom: 16,
   },
   celebrateBurst: {
     width: 120,
